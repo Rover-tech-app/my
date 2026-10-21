@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Invoice — Yoder Performance 4x4</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Yoder Performance 4x4">
+<meta property="og:title" content="Your invoice is ready">
+<meta property="og:description" content="Tap to view your invoice and save a copy.">
+<meta property="og:image" content="https://my.yoderperformance4x4.com/estimate-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F26A21">
+<style>
+  :root{--orange:#F26A21;--bg:#0f0f10;--card:#17181a;--text:#e9e7e2;--muted:#a7a39a;--line:#2a2b2e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+  .wrap{max-width:720px;margin:0 auto;padding:28px 18px 64px}
+  .brand{color:var(--orange);font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.5px}
+  h1{color:#fff;font-size:24px;margin:6px 0 2px}
+  .meta{color:var(--muted);font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:18px 0}
+  table{width:100%;border-collapse:collapse}
+  td{padding:10px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+  tr:last-child td{border-bottom:none}
+  .amt{text-align:right;white-space:nowrap}
+  .part{color:var(--muted);font-size:12px}
+  .totals td{border:none;padding:4px 0}
+  .grand{font-weight:700;font-size:19px;color:#fff}
+  .paid{color:#6FCF8A;font-weight:700;font-size:17px}
+  .due{color:#FF8A80;font-weight:700;font-size:17px}
+  .btn{display:block;width:100%;background:var(--orange);color:#fff;border:none;border-radius:10px;
+    padding:16px;font-size:17px;font-weight:600;cursor:pointer;margin-top:10px;font-family:inherit;
+    text-align:center;text-decoration:none}
+  .btn.review{background:#2E7D32}
+  .note{color:var(--muted);font-size:13px}
+  a{color:var(--orange)}
+  /* Printing (and "Save as PDF") should produce a clean document, not the dark screen version. */
+  @media print{
+    body{background:#fff;color:#000}
+    .card{background:#fff;border:1px solid #ccc}
+    .brand,h1,.grand,.paid{color:#000 !important}
+    .btn,#printBtn,.noprint{display:none !important}
+    td{border-bottom:1px solid #ddd}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loading" class="note">Loading your invoice…</div>
+  <div id="error" style="display:none;color:#FF8A80"></div>
+  <div id="content" style="display:none">
+    <img id="logo" alt="" style="max-height:64px;max-width:220px;display:none;margin-bottom:10px">
+    <div class="brand" id="shopName">Yoder Performance 4x4</div>
+    <div class="note" id="shopContact"></div>
+    <h1>Invoice</h1>
+    <div class="meta" id="header"></div>
+
+    <div class="card">
+      <table id="lines"></table>
+      <table class="totals" id="totals" style="margin-top:14px"></table>
+      <div id="status" style="margin-top:12px"></div>
+    </div>
+
+    <button class="btn" id="printBtn">Save or print this invoice</button>
+    <a class="btn review" id="reviewBtn" style="display:none" target="_blank" rel="noopener">Leave us a Google review</a>
+
+    <div class="card noprint" id="warrantyCard" style="display:none">
+      <strong>Warranty</strong>
+      <div class="note" id="warranty"></div>
+    </div>
+    <div class="note" id="contact"></div>
+  </div>
+</div>
+<script>
+  var SUPABASE = "https://idcgjuqerywseuizbnor.supabase.co";
+  var p = new URLSearchParams(location.search);
+  var id = p.get("id"), token = p.get("token");
+  var money = function (c) { return "$" + (Math.round(c) / 100).toFixed(2); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  };
+  function fail(m) {
+    document.getElementById("loading").style.display = "none";
+    var e = document.getElementById("error"); e.textContent = m; e.style.display = "block";
+  }
+  if (!id || !token) {
+    fail("This link is missing information. Please use the link from your text message or email.");
+  } else {
+    fetch(SUPABASE + "/functions/v1/invoice-public?id=" + encodeURIComponent(id) + "&token=" + encodeURIComponent(token))
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) { res.ok ? render(res.d) : fail(res.d.error || "We couldn't load this invoice."); })
+      .catch(function () { fail("We couldn't reach the shop's system. Please try again, or call us."); });
+  }
+
+  function render(d) {
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("content").style.display = "block";
+    if (d.shop_name) document.getElementById("shopName").textContent = d.shop_name;
+    if (d.shop_logo_url) { var l = document.getElementById("logo"); l.src = d.shop_logo_url; l.style.display = "block"; }
+    document.getElementById("shopContact").textContent =
+      [d.shop_address, d.shop_phone, d.shop_email].filter(Boolean).join("  ·  ");
+
+    var bits = [];
+    if (d.job_number != null) bits.push("Job #" + d.job_number);
+    if (d.customer_name) bits.push(esc(d.customer_name));
+    if (d.vehicle) bits.push(esc(d.vehicle));
+    if (d.vin) bits.push("VIN " + esc(d.vin));
+    if (d.paid_date) bits.push("Paid " + d.paid_date);
+    else if (d.invoice_date) bits.push(d.invoice_date);
+    document.getElementById("header").innerHTML = bits.join(" &middot; ");
+
+    document.getElementById("lines").innerHTML = d.line_items.map(function (li) {
+      var q = li.quantity != null && li.unit_price_cents != null
+        ? '<div class="part">' + li.quantity + " &times; " + money(li.unit_price_cents) + "</div>" : "";
+      var pn = li.part_number ? '<div class="part">Part #' + esc(li.part_number) + "</div>" : "";
+      return "<tr><td>" + esc(li.description) + pn + q + '</td><td class="amt">' + money(li.amount_cents) + "</td></tr>";
+    }).join("") || '<tr><td class="note">No line items recorded.</td></tr>';
+
+    var rows = [["Subtotal", d.subtotal_cents]];
+    if (d.tax_cents > 0) rows.push(["Tax", d.tax_cents]);
+    if (d.shop_fee_cents > 0) rows.push(["Shop fee", d.shop_fee_cents]);
+    if (d.hazmat_fee_cents > 0) rows.push(["Hazmat fee", d.hazmat_fee_cents]);
+    if (d.discount_cents > 0) rows.push(["Discount", -d.discount_cents]);
+    var html = rows.map(function (r) {
+      return "<tr><td>" + r[0] + '</td><td class="amt">' + money(r[1]) + "</td></tr>";
+    }).join("");
+    html += '<tr><td class="grand">Total</td><td class="amt grand">' + money(d.total_cents) + "</td></tr>";
+    if (d.deposit_paid_cents > 0) {
+      html += '<tr><td>Deposit paid</td><td class="amt">' + money(d.deposit_paid_cents) + "</td></tr>";
+    }
+    document.getElementById("totals").innerHTML = html;
+
+    document.getElementById("status").innerHTML = d.balance_cents === 0
+      ? '<span class="paid">PAID IN FULL — thank you for your business!</span>'
+      : '<span class="due">Balance due: ' + money(d.balance_cents) + "</span>";
+
+    if (d.warranty_information) {
+      document.getElementById("warrantyCard").style.display = "block";
+      document.getElementById("warranty").textContent = d.warranty_information;
+    }
+    // Only ask once it's actually settled — the same rule the receipt uses.
+    if (d.google_review_url && d.balance_cents === 0) {
+      var rb = document.getElementById("reviewBtn");
+      rb.href = d.google_review_url; rb.style.display = "block";
+    }
+    var c = [];
+    if (d.shop_name) c.push(esc(d.shop_name));
+    if (d.shop_phone) c.push('<a href="tel:' + esc(d.shop_phone) + '">' + esc(d.shop_phone) + "</a>");
+    document.getElementById("contact").innerHTML = "Questions about this invoice? " + c.join(" &middot; ");
+
+    // There is no PDF to attach — a text can't carry one. The customer's own browser makes the PDF:
+    // on iPhone and Android the print sheet offers "Save as PDF", and the print stylesheet above
+    // turns the dark page into a clean white document first.
+    document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+  }
+</script>
+</body>
+</html>
