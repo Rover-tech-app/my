@@ -1,0 +1,256 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Rover Tech Assistant API",
+    "version": "1.0.0",
+    "description": "Build estimates in an auto repair shop's system.\n\nEvery estimate created here is a DRAFT. Nothing in this API texts a customer, emails a customer, or takes a payment — a person at the shop reviews each draft and sends it. Do not tell a customer their estimate has been sent.\n\nParts are priced from COST: send what the shop pays for a part and the API applies the shop's own markup. Labor is sent as hours and multiplied by the shop's rate. Call shop_info first to see those rates."
+  },
+  "servers": [
+    { "url": "https://idcgjuqerywseuizbnor.supabase.co/functions/v1/bot-api" }
+  ],
+  "security": [{ "ApiKeyAuth": [] }],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": { "type": "apiKey", "in": "header", "name": "x-api-key" }
+    },
+    "schemas": {
+      "Customer": {
+        "type": "object",
+        "required": ["phone"],
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "REQUIRED. A 10-digit US phone number, however it is written. This is how an existing customer is recognised — matched on the last ten digits — so the same person is never entered twice. A number that cannot receive a text is rejected.",
+            "examples": ["719-555-1234", "(719) 555-1234", "+17195551234"]
+          },
+          "name": {
+            "type": "string",
+            "description": "Required only when the phone number is not already on file. If the number IS on file under a different name, the existing customer is used and a warning is returned — it may be a spouse, or it may be the wrong person."
+          },
+          "email": { "type": "string" },
+          "address": { "type": "string" }
+        }
+      },
+      "Vehicle": {
+        "type": "object",
+        "description": "Matched on VIN when given, otherwise on year/make/model for this customer.",
+        "properties": {
+          "vin": { "type": "string" },
+          "year": { "type": "integer", "examples": [2014] },
+          "make": { "type": "string", "examples": ["Land Rover"] },
+          "model": { "type": "string", "examples": ["LR4"] }
+        }
+      },
+      "Part": {
+        "type": "object",
+        "required": ["description"],
+        "properties": {
+          "description": { "type": "string", "examples": ["Coolant Outlet Flange"] },
+          "part_number": { "type": "string", "examples": ["LR186917"] },
+          "quantity": { "type": "number", "default": 1 },
+          "cost_cents": {
+            "type": "integer",
+            "description": "What the SHOP pays for this part, in cents — the figure from the supplier cart. The API applies the shop's markup to get the customer's price. Send this, not a retail price.",
+            "examples": [8698]
+          },
+          "price_cents": {
+            "type": "integer",
+            "description": "Only when a price has already been agreed with the customer. Overrides the markup."
+          }
+        }
+      },
+      "Labor": {
+        "type": "object",
+        "required": ["description", "hours"],
+        "properties": {
+          "description": { "type": "string", "examples": ["Coolant flange replacement"] },
+          "hours": { "type": "number", "examples": [2.5] },
+          "rate_cents": {
+            "type": "integer",
+            "description": "Optional. Defaults to the shop's hourly rate from shop_info."
+          }
+        }
+      },
+      "Fee": {
+        "type": "object",
+        "required": ["description", "amount_cents"],
+        "properties": {
+          "description": { "type": "string", "examples": ["Shop supplies"] },
+          "amount_cents": { "type": "integer", "examples": [2500] },
+          "quantity": { "type": "number", "default": 1 }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": { "error": { "type": "string" } },
+        "description": "A 400 names the field that is wrong and is worth reading rather than retrying."
+      }
+    }
+  },
+  "paths": {
+    "/shop_info": {
+      "post": {
+        "operationId": "shop_info",
+        "summary": "Get the shop's labor rate, parts markup tiers and tax rate",
+        "description": "Call this first. These rates change; do not assume remembered values.",
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "type": "object" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "The shop's current rates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shop_name": { "type": "string" },
+                    "shop_phone": { "type": "string" },
+                    "labor_rate_cents_per_hour": { "type": "integer" },
+                    "part_markup_tiers": { "type": "array", "items": { "type": "object" } },
+                    "tax_rate_percent": { "type": "number" },
+                    "parts_deposit_enabled": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/find_customer": {
+      "post": {
+        "operationId": "find_customer",
+        "summary": "Look a customer up by phone or name",
+        "description": "Use before creating an estimate when you are unsure whether someone is already on file.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": { "type": "string" },
+                  "name": { "type": "string", "description": "Partial match on the customer's name." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Everyone matching",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "customer_id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "phone": { "type": "string" },
+                          "email": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/create_estimate": {
+      "post": {
+        "operationId": "create_estimate",
+        "summary": "Create a DRAFT estimate",
+        "description": "Finds or creates the customer and vehicle, opens a job, and saves a draft estimate with the parts, labor and fees given.\n\nThe result is a DRAFT waiting for the shop to review and send. Nothing is sent to the customer. Say so when reporting back — do not imply the customer has received anything.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["customer"],
+                "properties": {
+                  "customer": { "$ref": "#/components/schemas/Customer" },
+                  "vehicle": { "$ref": "#/components/schemas/Vehicle" },
+                  "odometer": { "type": "integer" },
+                  "parts": { "type": "array", "items": { "$ref": "#/components/schemas/Part" } },
+                  "labor": { "type": "array", "items": { "$ref": "#/components/schemas/Labor" } },
+                  "fees": { "type": "array", "items": { "$ref": "#/components/schemas/Fee" } },
+                  "notes": { "type": "string", "description": "What the customer reported, or anything the shop should know." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Draft created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": { "type": "boolean" },
+                    "status": { "type": "string", "const": "DRAFT" },
+                    "message": { "type": "string" },
+                    "job_number": { "type": "integer" },
+                    "estimate_id": { "type": "string" },
+                    "lines": { "type": "integer" },
+                    "totals": { "type": "object" },
+                    "parts_deposit_cents": { "type": "integer" },
+                    "warnings": {
+                      "type": "array",
+                      "items": { "type": "string" },
+                      "description": "Report these to the user. A warning here usually means the phone number belonged to someone with a different name."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Something in the request is wrong",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/get_estimate": {
+      "post": {
+        "operationId": "get_estimate",
+        "summary": "Read back an estimate's lines and totals",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["estimate_id"],
+                "properties": { "estimate_id": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The estimate",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          },
+          "404": {
+            "description": "No estimate with that id",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    }
+  }
+}
