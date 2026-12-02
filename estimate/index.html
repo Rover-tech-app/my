@@ -208,7 +208,9 @@
     document.getElementById("approveBtn").addEventListener("click", approve);
   }
 
-  function showApproved(msg) {
+  // redirectToPayment: only after the customer has actually pressed Approve. Reloading a page that
+  // was already approved must not fling them at a payment screen they didn't ask for.
+  function showApproved(msg, redirectToPayment) {
     document.getElementById("approveArea").style.display = "none";
     var el = document.getElementById("approvedMsg");
     // approve-estimate answers in plain text, and when a deposit is owed that text carries the Stripe
@@ -230,6 +232,17 @@
       a.style.display = "block";
       a.textContent = "Pay parts deposit";
       el.appendChild(a);
+      if (redirectToPayment) {
+        // Carry them to the payment page rather than leaving it to a second decision a few seconds
+        // later. The pause is deliberate: the approval confirmation is worth reading before the
+        // screen changes underneath them, and an instant jump reads as though the button pressed
+        // itself. The button above stays put for anyone whose browser blocks the redirect.
+        var note = document.createElement("div");
+        note.style.cssText = "margin-top:10px;font-size:13px;color:#79766C;text-align:center;";
+        note.textContent = "Taking you to secure payment\u2026";
+        el.appendChild(note);
+        setTimeout(function () { window.location.href = urlMatch[0]; }, 2500);
+      }
     }
     el.style.display = "block";
   }
@@ -243,7 +256,7 @@
     // so a customer can read their estimate first, and a link scanner can't approve on their behalf.
     fetch(SUPABASE + "/functions/v1/approve-estimate?id=" + encodeURIComponent(id) + "&token=" + encodeURIComponent(token))
       .then(function (r) { return r.text(); })
-      .then(function (text) { showApproved(text || "Thank you! Your approval has been sent to the shop."); })
+      .then(function (text) { showApproved(text || "Thank you! Your approval has been sent to the shop.", true); })
       .catch(function () {
         btn.disabled = false;
         btn.textContent = "Approve Work";
