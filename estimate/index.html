@@ -166,10 +166,16 @@
     if (d.deposit_requested_cents) {
       document.getElementById("depositCard").style.display = "block";
       document.getElementById("depositTitle").textContent =
-        "Parts deposit requested: " + money(d.deposit_requested_cents);
-      document.getElementById("depositNote").textContent =
-        (d.deposit_description ? d.deposit_description + ". " : "") +
-        "Approve the work below and we'll text you a secure payment link for the deposit.";
+        "Parts deposit required: " + money(d.deposit_requested_cents);
+      // Say what the Approve button is about to do. Being moved to a payment page is a surprise
+      // unless you were told it was coming, and a surprise at that moment reads as a trick.
+      // The description is only prefixed when it says something the next sentence does not --
+      // the usual value is "Parts deposit", which would just stutter.
+      var desc = (d.deposit_description || "").trim();
+      var prefix = desc && desc.toLowerCase() !== "parts deposit" ? desc + ". " : "";
+      document.getElementById("depositNote").textContent = prefix +
+        "Your parts are not ordered until this is paid. When you approve below you'll be taken " +
+        "straight to a secure payment page, and we'll text and email you the link as well.";
     }
 
     if (d.inspection_items && d.inspection_items.length) {
