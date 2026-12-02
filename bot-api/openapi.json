@@ -3,55 +3,109 @@
   "info": {
     "title": "Rover Tech Assistant API",
     "version": "1.0.0",
-    "description": "Build estimates in an auto repair shop's system.\n\nEvery estimate created here is a DRAFT. Nothing in this API texts a customer, emails a customer, or takes a payment — a person at the shop reviews each draft and sends it. Do not tell a customer their estimate has been sent.\n\nParts are priced from COST: send what the shop pays for a part and the API applies the shop's own markup. Labor is sent as hours and multiplied by the shop's rate. Call shop_info first to see those rates."
+    "description": "Build estimates in an auto repair shop's system.\n\nEvery estimate created here is a DRAFT. Nothing in this API texts a customer, emails a customer, or takes a payment \u2014 a person at the shop reviews each draft and sends it. Do not tell a customer their estimate has been sent.\n\nParts are priced from COST: send what the shop pays for a part and the API applies the shop's own markup. Labor is sent as hours and multiplied by the shop's rate. Call shop_info first to see those rates, and labor_time when you need to know what a job should take."
   },
   "servers": [
-    { "url": "https://idcgjuqerywseuizbnor.supabase.co/functions/v1/bot-api" }
+    {
+      "url": "https://idcgjuqerywseuizbnor.supabase.co/functions/v1/bot-api"
+    }
   ],
-  "security": [{ "ApiKeyAuth": [] }],
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ],
   "components": {
     "securitySchemes": {
-      "ApiKeyAuth": { "type": "apiKey", "in": "header", "name": "x-api-key" }
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key"
+      }
     },
     "schemas": {
       "Customer": {
         "type": "object",
-        "required": ["phone"],
+        "required": [
+          "phone"
+        ],
         "properties": {
           "phone": {
             "type": "string",
-            "description": "REQUIRED. A 10-digit US phone number, however it is written. This is how an existing customer is recognised — matched on the last ten digits — so the same person is never entered twice. A number that cannot receive a text is rejected.",
-            "examples": ["719-555-1234", "(719) 555-1234", "+17195551234"]
+            "description": "REQUIRED. A 10-digit US phone number, however it is written. This is how an existing customer is recognised \u2014 matched on the last ten digits \u2014 so the same person is never entered twice. A number that cannot receive a text is rejected.",
+            "examples": [
+              "719-555-1234",
+              "(719) 555-1234",
+              "+17195551234"
+            ]
           },
           "name": {
             "type": "string",
-            "description": "Required only when the phone number is not already on file. If the number IS on file under a different name, the existing customer is used and a warning is returned — it may be a spouse, or it may be the wrong person."
+            "description": "Required only when the phone number is not already on file. If the number IS on file under a different name, the existing customer is used and a warning is returned \u2014 it may be a spouse, or it may be the wrong person."
           },
-          "email": { "type": "string" },
-          "address": { "type": "string" }
+          "email": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          }
         }
       },
       "Vehicle": {
         "type": "object",
         "description": "Matched on VIN when given, otherwise on year/make/model for this customer.",
         "properties": {
-          "vin": { "type": "string" },
-          "year": { "type": "integer", "examples": [2014] },
-          "make": { "type": "string", "examples": ["Land Rover"] },
-          "model": { "type": "string", "examples": ["LR4"] }
+          "vin": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "examples": [
+              2014
+            ]
+          },
+          "make": {
+            "type": "string",
+            "examples": [
+              "Land Rover"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "examples": [
+              "LR4"
+            ]
+          }
         }
       },
       "Part": {
         "type": "object",
-        "required": ["description"],
+        "required": [
+          "description"
+        ],
         "properties": {
-          "description": { "type": "string", "examples": ["Coolant Outlet Flange"] },
-          "part_number": { "type": "string", "examples": ["LR186917"] },
-          "quantity": { "type": "number", "default": 1 },
+          "description": {
+            "type": "string",
+            "examples": [
+              "Coolant Outlet Flange"
+            ]
+          },
+          "part_number": {
+            "type": "string",
+            "examples": [
+              "LR186917"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "default": 1
+          },
           "cost_cents": {
             "type": "integer",
-            "description": "What the SHOP pays for this part, in cents — the figure from the supplier cart. The API applies the shop's markup to get the customer's price. Send this, not a retail price.",
-            "examples": [8698]
+            "description": "What the SHOP pays for this part, in cents \u2014 the figure from the supplier cart. The API applies the shop's markup to get the customer's price. Send this, not a retail price.",
+            "examples": [
+              8698
+            ]
           },
           "price_cents": {
             "type": "integer",
@@ -61,10 +115,23 @@
       },
       "Labor": {
         "type": "object",
-        "required": ["description", "hours"],
+        "required": [
+          "description",
+          "hours"
+        ],
         "properties": {
-          "description": { "type": "string", "examples": ["Coolant flange replacement"] },
-          "hours": { "type": "number", "examples": [2.5] },
+          "description": {
+            "type": "string",
+            "examples": [
+              "Coolant flange replacement"
+            ]
+          },
+          "hours": {
+            "type": "number",
+            "examples": [
+              2.5
+            ]
+          },
           "rate_cents": {
             "type": "integer",
             "description": "Optional. Defaults to the shop's hourly rate from shop_info."
@@ -73,16 +140,36 @@
       },
       "Fee": {
         "type": "object",
-        "required": ["description", "amount_cents"],
+        "required": [
+          "description",
+          "amount_cents"
+        ],
         "properties": {
-          "description": { "type": "string", "examples": ["Shop supplies"] },
-          "amount_cents": { "type": "integer", "examples": [2500] },
-          "quantity": { "type": "number", "default": 1 }
+          "description": {
+            "type": "string",
+            "examples": [
+              "Shop supplies"
+            ]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "examples": [
+              2500
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "default": 1
+          }
         }
       },
       "Error": {
         "type": "object",
-        "properties": { "error": { "type": "string" } },
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
         "description": "A 400 names the field that is wrong and is worth reading rather than retrying."
       }
     }
@@ -95,7 +182,13 @@
         "description": "Call this first. These rates change; do not assume remembered values.",
         "requestBody": {
           "required": false,
-          "content": { "application/json": { "schema": { "type": "object" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
@@ -105,12 +198,102 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "shop_name": { "type": "string" },
-                    "shop_phone": { "type": "string" },
-                    "labor_rate_cents_per_hour": { "type": "integer" },
-                    "part_markup_tiers": { "type": "array", "items": { "type": "object" } },
-                    "tax_rate_percent": { "type": "number" },
-                    "parts_deposit_enabled": { "type": "boolean" }
+                    "shop_name": {
+                      "type": "string"
+                    },
+                    "shop_phone": {
+                      "type": "string"
+                    },
+                    "labor_rate_cents_per_hour": {
+                      "type": "integer"
+                    },
+                    "part_markup_tiers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "tax_rate_percent": {
+                      "type": "number"
+                    },
+                    "parts_deposit_enabled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/labor_time": {
+      "post": {
+        "operationId": "labor_time",
+        "summary": "Look up the flat-rate labor hours for a job",
+        "description": "Asks the shop's own labor-time reference what a job should take. Use it when you do not already know the hours, then pass the hours you settle on to create_estimate.\n\nA request naming several jobs comes back split into one entry per job. These are flat-rate hours as a guide \u2014 this lookup adds nothing to an estimate by itself.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "job_description"
+                ],
+                "properties": {
+                  "job_description": {
+                    "type": "string",
+                    "description": "The work, in plain words. May name more than one job.",
+                    "examples": [
+                      "replace front brake pads and rotors",
+                      "replace coolant outlet flange and flush the cooling system"
+                    ]
+                  },
+                  "vehicle_description": {
+                    "type": "string",
+                    "description": "Year, make, model and engine where known. Hours differ a lot between vehicles.",
+                    "examples": [
+                      "2014 Land Rover LR4 3.0L SC"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One entry per job identified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vehicle": {
+                      "type": "string"
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "job_name": {
+                            "type": "string"
+                          },
+                          "hours": {
+                            "type": "number",
+                            "examples": [
+                              1.8
+                            ]
+                          },
+                          "notes": {
+                            "type": "string",
+                            "description": "Caveats, or parts commonly needed alongside."
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -131,8 +314,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "phone": { "type": "string" },
-                  "name": { "type": "string", "description": "Partial match on the customer's name." }
+                  "phone": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Partial match on the customer's name."
+                  }
                 }
               }
             }
@@ -151,10 +339,18 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "customer_id": { "type": "string" },
-                          "name": { "type": "string" },
-                          "phone": { "type": "string" },
-                          "email": { "type": "string" }
+                          "customer_id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phone": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          }
                         }
                       }
                     }
@@ -170,22 +366,48 @@
       "post": {
         "operationId": "create_estimate",
         "summary": "Create a DRAFT estimate",
-        "description": "Finds or creates the customer and vehicle, opens a job, and saves a draft estimate with the parts, labor and fees given.\n\nThe result is a DRAFT waiting for the shop to review and send. Nothing is sent to the customer. Say so when reporting back — do not imply the customer has received anything.",
+        "description": "Finds or creates the customer and vehicle, opens a job, and saves a draft estimate with the parts, labor and fees given.\n\nThe result is a DRAFT waiting for the shop to review and send. Nothing is sent to the customer. Say so when reporting back \u2014 do not imply the customer has received anything.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["customer"],
+                "required": [
+                  "customer"
+                ],
                 "properties": {
-                  "customer": { "$ref": "#/components/schemas/Customer" },
-                  "vehicle": { "$ref": "#/components/schemas/Vehicle" },
-                  "odometer": { "type": "integer" },
-                  "parts": { "type": "array", "items": { "$ref": "#/components/schemas/Part" } },
-                  "labor": { "type": "array", "items": { "$ref": "#/components/schemas/Labor" } },
-                  "fees": { "type": "array", "items": { "$ref": "#/components/schemas/Fee" } },
-                  "notes": { "type": "string", "description": "What the customer reported, or anything the shop should know." }
+                  "customer": {
+                    "$ref": "#/components/schemas/Customer"
+                  },
+                  "vehicle": {
+                    "$ref": "#/components/schemas/Vehicle"
+                  },
+                  "odometer": {
+                    "type": "integer"
+                  },
+                  "parts": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Part"
+                    }
+                  },
+                  "labor": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Labor"
+                    }
+                  },
+                  "fees": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Fee"
+                    }
+                  },
+                  "notes": {
+                    "type": "string",
+                    "description": "What the customer reported, or anything the shop should know."
+                  }
                 }
               }
             }
@@ -199,17 +421,36 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "ok": { "type": "boolean" },
-                    "status": { "type": "string", "const": "DRAFT" },
-                    "message": { "type": "string" },
-                    "job_number": { "type": "integer" },
-                    "estimate_id": { "type": "string" },
-                    "lines": { "type": "integer" },
-                    "totals": { "type": "object" },
-                    "parts_deposit_cents": { "type": "integer" },
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string",
+                      "const": "DRAFT"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "job_number": {
+                      "type": "integer"
+                    },
+                    "estimate_id": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "type": "integer"
+                    },
+                    "totals": {
+                      "type": "object"
+                    },
+                    "parts_deposit_cents": {
+                      "type": "integer"
+                    },
                     "warnings": {
                       "type": "array",
-                      "items": { "type": "string" },
+                      "items": {
+                        "type": "string"
+                      },
                       "description": "Report these to the user. A warning here usually means the phone number belonged to someone with a different name."
                     }
                   }
@@ -219,7 +460,13 @@
           },
           "400": {
             "description": "Something in the request is wrong",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -234,8 +481,14 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["estimate_id"],
-                "properties": { "estimate_id": { "type": "string" } }
+                "required": [
+                  "estimate_id"
+                ],
+                "properties": {
+                  "estimate_id": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -243,11 +496,23 @@
         "responses": {
           "200": {
             "description": "The estimate",
-            "content": { "application/json": { "schema": { "type": "object" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
           "404": {
             "description": "No estimate with that id",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
