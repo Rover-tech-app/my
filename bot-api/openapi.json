@@ -320,6 +320,14 @@
                   "name": {
                     "type": "string",
                     "description": "Partial match on the customer's name."
+                  },
+                  "query": {
+                    "type": "string",
+                    "description": "A phone number or a name, whichever you have. Use this when you do not want to decide which it is \u2014 the API works it out. Equivalent to passing phone or name.",
+                    "examples": [
+                      "Mountain Freight",
+                      "719-452-9922"
+                    ]
                   }
                 }
               }
