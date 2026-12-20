@@ -524,6 +524,169 @@
           }
         }
       }
+    },
+    "/parts_to_identify": {
+      "post": {
+        "operationId": "partsToIdentify",
+        "summary": "List inventory parts that have a photo but are not identified yet",
+        "description": "Returns parts the shop has photographed but not named or numbered, each with a PUBLIC photo_url and a ready-made lens_url. Open the lens_url in your browser to run a Google Lens reverse image search \u2014 that matches the photo against pictures on the web, which is how an obsolete part with no box and no legible markings gets identified. Confirm any match against the photo itself before believing it: Lens matches on appearance, so lookalikes are common. Then post what you found to identify_part.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "description": "How many parts to return (1-100, default 20)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Parts awaiting identification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer"
+                    },
+                    "how_to": {
+                      "type": "string"
+                    },
+                    "parts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part_id": {
+                            "type": "string"
+                          },
+                          "part_number": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "brand": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "photo_url": {
+                            "type": "string"
+                          },
+                          "lens_url": {
+                            "type": "string",
+                            "description": "Google Lens reverse image search for this photo."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or bad API key"
+          }
+        }
+      }
+    },
+    "/identify_part": {
+      "post": {
+        "operationId": "identifyPart",
+        "summary": "Save what you worked out about a photographed part",
+        "description": "Writes an identification back onto an inventory part. Only EMPTY fields are filled \u2014 anything the shop already typed is left alone, because they are the ones holding the part.\n\nLeave part_number out rather than guessing it. The shop orders against that number, so a plausible wrong one means the wrong part arrives weeks later. A name and description with no number is a useful answer.\n\nretail_price_usd is the price a customer pays at a parts retailer. It fills the shop's SELL price only. You cannot set their cost: that comes off a supplier invoice, and a retail figure written into cost would corrupt their margin and profit reports.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "part_id"
+                ],
+                "properties": {
+                  "part_id": {
+                    "type": "string",
+                    "description": "From parts_to_identify."
+                  },
+                  "part_number": {
+                    "type": "string",
+                    "description": "Only if you are confident. Omit rather than guess."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Short shop-floor name, e.g. \"Water pump\"."
+                  },
+                  "brand": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "What it is, what it fits, how you identified it."
+                  },
+                  "retail_price_usd": {
+                    "type": "number",
+                    "description": "Typical retail price. Fills the sell price, never the cost."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "updated": {
+                      "type": "boolean"
+                    },
+                    "part_id": {
+                      "type": "string"
+                    },
+                    "fields_set": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing part_id or unknown part"
+          },
+          "401": {
+            "description": "Missing or bad API key"
+          }
+        }
+      }
     }
   }
 }
