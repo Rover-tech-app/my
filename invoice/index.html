@@ -25,6 +25,7 @@
   tr:last-child td{border-bottom:none}
   .amt{text-align:right;white-space:nowrap}
   .part{color:var(--muted);font-size:12px}
+  .linenote{color:#48453C;font-size:13px;margin-top:4px;line-height:1.45}
   .totals td{border:none;padding:4px 0}
   .grand{font-weight:700;font-size:19px;color:#fff}
   .paid{color:#6FCF8A;font-weight:700;font-size:17px}
@@ -114,7 +115,11 @@
       var q = li.quantity != null && li.unit_price_cents != null
         ? '<div class="part">' + li.quantity + " &times; " + money(li.unit_price_cents) + "</div>" : "";
       var pn = li.part_number ? '<div class="part">Part #' + esc(li.part_number) + "</div>" : "";
-      return "<tr><td>" + esc(li.description) + pn + q + '</td><td class="amt">' + money(li.amount_cents) + "</td></tr>";
+      // The shop's note on the line -- prose the customer should read, so darker and larger than
+      // the muted .part reference lines above it.
+      var nt = li.notes && String(li.notes).trim()
+        ? '<div class="linenote">' + esc(li.notes).replace(/\n/g, "<br>") + "</div>" : "";
+      return "<tr><td>" + esc(li.description) + pn + q + nt + '</td><td class="amt">' + money(li.amount_cents) + "</td></tr>";
     }).join("") || '<tr><td class="note">No line items recorded.</td></tr>';
 
     var rows = [["Subtotal", d.subtotal_cents]];

@@ -39,6 +39,7 @@
   tr:last-child td{border-bottom:none}
   .amt{text-align:right;white-space:nowrap}
   .part{color:var(--muted);font-size:12px}
+  .linenote{color:#48453C;font-size:13px;margin-top:4px;line-height:1.45}
   .totals td{border:none;padding:4px 0}
   .grand{font-weight:700;font-size:19px;color:#fff}
   .btn{display:block;width:100%;background:var(--orange);color:#fff;border:none;border-radius:10px;
@@ -148,7 +149,12 @@
       var qty = li.quantity != null && li.unit_price_cents != null
         ? '<div class="part">' + li.quantity + " &times; " + money(li.unit_price_cents) + "</div>" : "";
       var pn = li.part_number ? '<div class="part">Part #' + esc(li.part_number) + "</div>" : "";
-      return "<tr><td>" + esc(li.description) + pn + qty + '</td><td class="amt">' + money(li.amount_cents) + "</td></tr>";
+      // The shop's note on the line. Darker and larger than .part because it is prose the customer
+      // is meant to read -- what the job involves, what else gets replaced while the vehicle is
+      // apart, what warranty the part carries -- not a reference number to be checked.
+      var nt = li.notes && String(li.notes).trim()
+        ? '<div class="linenote">' + esc(li.notes).replace(/\n/g, "<br>") + "</div>" : "";
+      return "<tr><td>" + esc(li.description) + pn + qty + nt + '</td><td class="amt">' + money(li.amount_cents) + "</td></tr>";
     }).join("");
     document.getElementById("lines").innerHTML = rows ||
       '<tr><td class="note">Your shop will add the details shortly.</td></tr>';
